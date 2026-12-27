@@ -1,0 +1,6 @@
+#!/bin/sh
+app="$HOME/Applications/HandyLexicon.app/Contents/MacOS/HandyLexicon"
+if [ -x "$app" ]; then
+    exec "$app" --hook
+fi
+exec /bin/cat

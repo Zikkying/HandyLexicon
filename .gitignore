@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+dist/
+*.app/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.codex/
+lexicon.json
+settings_store.json
+allowed-apps.txt
+model.txt
+*.bak
+*.log
+*.wav
+*.m4a

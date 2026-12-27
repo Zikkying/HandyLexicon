@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>org.handylexicon.HandyLexicon</string>
+<key>CFBundleName</key><string>HandyLexicon</string>
+<key>CFBundleDisplayName</key><string>Handy 词库助手</string>
+<key>CFBundleExecutable</key><string>HandyLexicon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>HandyLexicon.icns</string>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
+<key>LSUIElement</key><true/>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSAccessibilityUsageDescription</key><string>仅在指定应用中，比较刚刚听写的片段和 30 秒内的改词，仅保存词对与次数。</string>
+</dict></plist>
