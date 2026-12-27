@@ -1,21 +1,37 @@
 import AppKit
 import ApplicationServices
 
+umask(0o077)
 let arg = CommandLine.arguments.dropFirst().first
 if arg == "--same-sound" {
   let data = FileHandle.standardInput.readDataToEndOfFile()
   guard let words = try? JSONDecoder().decode([String].self, from: data), words.count == 2 else {
     exit(2)
   }
-  let sounds = words.map { word in
-    (word.applyingTransform(.mandarinToLatin, reverse: false) ?? word)
-      .folding(
-        options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "zh_CN")
-      )
-      .replacingOccurrences(of: " ", with: "")
-  }
+  let sounds = words.map(pronunciation)
   print(sounds[0] == sounds[1] ? "yes" : "no")
   exit(0)
+}
+if let arg,
+  [
+    "--configure", "--observe", "--sync", "--add", "--approve", "--forget", "--export",
+    "--sync-handy",
+  ].contains(arg)
+{
+  do {
+    if arg == "--configure" {
+      try Setup.install(Set(CommandLine.arguments.dropFirst(2)))
+    } else {
+      let input =
+        ["--observe", "--add", "--approve", "--forget"].contains(arg)
+        ? FileHandle.standardInput.readDataToEndOfFile() : Data()
+      try update(String(arg.dropFirst(2)), input)
+    }
+    exit(0)
+  } catch {
+    FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
+    exit(1)
+  }
 }
 if arg == "--status" {
   guard let remote = CFMessagePortCreateRemote(nil, portName) else {
@@ -105,8 +121,11 @@ final class LexiconApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
     Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in self?.daily() }
-    if arg == "--ask" && !AXIsProcessTrusted() { ask() }
-    daily()
+    DispatchQueue.main.async {
+      self.setupIfNeeded()
+      if arg == "--ask" && !AXIsProcessTrusted() { self.ask() }
+      if !allowed.isEmpty { self.daily() }
+    }
   }
   @objc func ask() {
     let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
@@ -146,24 +165,14 @@ final class LexiconApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
   }
   func run(_ cmd: String, _ args: [String]) {
     if cmd != "observe" { pendingJobs += 1 }
-    let path = Bundle.main.resourceURL!.appendingPathComponent("lexicon.py").path
-    let exe = Bundle.main.executableURL!.path
     queue.async {
-      let p = Process()
-      p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-      p.arguments = ["-I", "-B", path, cmd, exe]
-      let input = Pipe()
-      p.standardInput = input
-      p.standardError = FileHandle.nullDevice
-      var ok = false
+      let success: Bool
       do {
-        try p.run()
-        try input.fileHandleForWriting.write(contentsOf: JSONEncoder().encode(args))
-        try input.fileHandleForWriting.close()
-        p.waitUntilExit()
-        ok = p.terminationStatus == 0
-      } catch {}
-      let success = ok
+        try update(cmd, JSONEncoder().encode(args))
+        success = true
+      } catch {
+        success = false
+      }
       DispatchQueue.main.async {
         if cmd != "observe" {
           self.pendingJobs -= 1
@@ -197,6 +206,7 @@ final class LexiconApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
       return i
     }
     _ = item("Handy 词库助手")
+    item("允许的应用").submenu = appMenu()
     if !AXIsProcessTrusted() {
       _ = item("允许辅助功能以学习改词…", #selector(ask))
     } else {

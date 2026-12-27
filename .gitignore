@@ -15,3 +15,5 @@ model.txt
 *.log
 *.wav
 *.m4a
+*.dmg
+*.dmg.sha256

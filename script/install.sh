@@ -18,13 +18,9 @@ for file in "$dest" "$hook" "$data/allowed-apps.txt"; do
         exit 1
     fi
 done
-/usr/bin/python3 -I -B -c 'import sys; assert sys.version_info >= (3, 9)'
 ./script/build.sh
-mkdir -p "$(dirname "$dest")" "$(dirname "$hook")" "$data"
+mkdir -p "$(dirname "$dest")"
 /usr/bin/ditto --norsrc --noextattr dist/HandyLexicon.app "$dest"
 /usr/bin/codesign --verify --strict "$dest"
-set -C
-printf '%s\n' "$@" > "$data/allowed-apps.txt"
-cat transcription > "$hook"
-chmod 700 "$hook"
+"$dest/Contents/MacOS/HandyLexicon" --configure "$@"
 echo 'Installed. Start the app with: open "$HOME/Applications/HandyLexicon.app"'

@@ -2,9 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 /usr/bin/python3 -B -m unittest -v test_lexicon
-mkdir -p .build/cache
+cache=".build/$(uname -m)"
+mkdir -p "$cache"
 for suite in TestWords TestFocus; do
-    /usr/bin/swiftc -module-cache-path .build/cache Words.swift Observer.swift "$suite.swift" -o ".build/$suite"
+    /usr/bin/swiftc -target "$(uname -m)-apple-macosx14.0" -module-cache-path "$cache" Words.swift Observer.swift "$suite.swift" -o ".build/$suite"
     ".build/$suite"
 done
 
@@ -17,11 +18,11 @@ mkdir -p "$HOME"
 ./script/install.sh com.example.LexiconTest
 app="$HOME/Applications/HandyLexicon.app/Contents/MacOS/HandyLexicon"
 hook="$HOME/Library/Application Support/com.pais.handy/hooks/transcription"
-script="$HOME/Applications/HandyLexicon.app/Contents/Resources/lexicon.py"
+/usr/bin/python3 -B test_native.py "$app" -v
 for input in '["用 swiftui","用 SwiftUI"]' '["介绍 swiftui","介绍 SwiftUI"]'; do
-    printf '%s' "$input" | /usr/bin/python3 -I -B "$script" observe
+    printf '%s' "$input" | "$app" --observe
 done
-/usr/bin/python3 -I -B "$script" sync "$app"
+"$app" --sync
 [[ $(printf 'swiftui' | "$app" --preview) == SwiftUI ]]
 [[ $(printf 'swiftui' | "$hook") == swiftui ]]
 [[ $(printf '["晴花瓷","青花瓷"]' | "$app" --same-sound) == yes ]]

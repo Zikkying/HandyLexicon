@@ -12,14 +12,16 @@ var allowed: Set<String> {
 }
 
 struct Entry: Codable {
-  let src, dst, status: String
-  let n: Int
+  let src, dst: String
+  var status: String
+  var n: Int
   var enabled: Bool { status == "active" || status == "manual" }
 }
 
-struct DictionaryState: Decodable {
-  let entries: [Entry]
-  let lastSync: String?
+struct DictionaryState: Codable {
+  var entries: [Entry] = []
+  var lastSync: String?
+  var owned: [String]?
   static func current() -> DictionaryState {
     guard let data = try? Data(contentsOf: dataDir.appendingPathComponent("lexicon.json")),
       let state = try? JSONDecoder().decode(DictionaryState.self, from: data)
