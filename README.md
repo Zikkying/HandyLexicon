@@ -8,7 +8,7 @@
 
 A local macOS menu bar companion for Handy. It learns short corrections from edits you make after dictation. No account, API key or extra model is required.
 
-**[下载 HandyLexicon 1.3.0 通用版 DMG](https://github.com/Zikkying/HandyLexicon/releases/download/v1.3.0/HandyLexicon-1.3.0-universal.dmg)** · [所有版本与校验文件](https://github.com/Zikkying/HandyLexicon/releases) · [MIT + NO CLAUDE](LICENSE)
+**[下载 HandyLexicon 1.3.1 通用版 DMG](https://github.com/Zikkying/HandyLexicon/releases/download/v1.3.1/HandyLexicon-1.3.1-universal.dmg)** · [所有版本与校验文件](https://github.com/Zikkying/HandyLexicon/releases) · [MIT + NO CLAUDE](LICENSE)
 
 ## 安装
 
@@ -17,11 +17,13 @@ A local macOS menu bar companion for Handy. It learns short corrections from edi
 1. 打开 DMG，将 **HandyLexicon.app** 拖到 **Applications（应用程序）**。弹出磁盘映像，从「应用程序」打开助手。
 2. 选择允许使用词库的应用。第一次试用可以点「仅文本编辑」。安装程序会保留已有的第三方听写扩展，检测到冲突时停止并提示。
 3. 在「系统设置 → 隐私与安全性 → 辅助功能」允许 HandyLexicon，方便它比对听写后的改词。在菜单栏的「词 → 允许的应用」中可以随时增减应用。
-4. 在「文本编辑」新建空文档，使用平常的 Handy 快捷键听写。改一个词，停顿约一秒，再点「词 → 立即同步词库」。第一次修改可在「出现一次」里主动确认。
+4. 在「文本编辑」新建空文档，使用平常的 Handy 快捷键听写。改一个词，停顿约一秒，再点「词 → 立即同步词库」。普通改词可在「出现一次」里确认，涉及增减、否定等含义的短词对首次即进入「待确认」。
 
 > **首次打开**　当前版本使用临时签名，尚未经过 Apple 公证。若系统拦截，请先确认下载来源并核对 Release 中的 SHA-256。仅在确认信任该版本时，按 [Apple 的说明](https://support.apple.com/zh-cn/102445) 到「系统设置 → 隐私与安全性」选择「仍要打开」。若系统提示恶意软件或文件损坏，请停止安装。
 
 助手使用菜单栏图标。若希望登录后自动启动，可将 App 加入系统登录项。升级时请先退出旧版，在原位置替换 App，保留词库文件夹。旧版由源码安装在 `~/Applications` 的用户应继续使用该位置。
+
+在 Codex 空输入框中，助手会处理粘贴时消失的占位换行，核对完整插入文字后才开始比对。发送清空输入框时会保留最后一次已稳定的改词。
 
 ## 它怎么工作
 
@@ -29,7 +31,7 @@ Handy 负责录音和转写。HandyLexicon 通过 Handy 的 [transcription hook]
 
 | 你做的事 | 助手的反应 |
 | --- | --- |
-| 在允许的应用里听写，随后手动改一个词 | 最多观察 30 秒，提取短词对，显示在「出现一次」 |
+| 在允许的应用里听写，随后手动改一个词 | 最多观察 30 秒，普通短词对显示在「出现一次」，需人工判断的改动进入「待确认」 |
 | 在另一次听写中做相同修改 | 移入「待确认」。同一句里改两处只计一次 |
 | 点「立即同步词库」 | 对符合规则的英文大小写改动自动生效。歧义词留给你确认 |
 | 选择「加入词库」或「撤销并忽略此词对」 | 立即启用或停用该词对。忽略后保留记录，避免反复学习 |
@@ -53,7 +55,7 @@ printf '%s\n' '打开 notes 点 MD' | /Applications/HandyLexicon.app/Contents/Ma
 - **观察方式**依赖 macOS 辅助功能。在本地匹配新插入的片段后，按范围读取修改。超过 1200 个 UTF-16 代码单元、粘贴前有选区、识别到密码框或应用不提供所需接口时，跳过学习。切换应用或输入框会结束观察。
 - **保存内容**包括短词对、状态、次数和同步日期。听写原文和修改后的片段只在本机进程间传递，用于比较。短词对本身也可能是人名或其他敏感信息，数据以明文保存在本机。请谨慎设置允许列表。
 - **暂停收集**会停止新的学习。已启用的词对仍由 hook 应用，包括退出菜单栏助手之后。要停用替换，可清空允许列表或移走 hook。说到多义词时，优先添加完整短语，减少误改。
-- **学习限制**包括大幅改写、输入法还没上屏就发送、单字修改缺少完整分词等。程序会过滤部分数字、时间、否定和含路径的修改，仍可能误判。提交重要文字前请自行核对。
+- **学习限制**包括大幅改写、输入法还没上屏就发送、单字修改缺少完整分词等。涉及增减、时间或否定的有效短词对只记录，手动确认后才启用。阿拉伯数字、路径和不成词的改动仍会过滤。提交重要文字前请自行核对。
 
 ## 可选功能
 

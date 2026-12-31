@@ -89,11 +89,33 @@ private func substring(_ e: AXUIElement, _ start: Int, _ length: Int) -> String?
   return v as? String
 }
 
+// Codex exposes an empty contenteditable as a single newline. Pasting replaces it.
+// Verify the entire inserted range before using its actual offset for later edits.
+func insertionOffset(
+  codex: Bool, before: Int, start: Int, after: Int, cursor: CFRange,
+  original: String, read: (Int, Int) -> String?
+) -> Int? {
+  let size = original.utf16.count
+  guard size > 0, start >= 0, start <= before, after >= start + size,
+    cursor.location >= start, cursor.location <= start + size,
+    cursor.length >= 0, cursor.length <= start + size - cursor.location
+  else { return nil }
+  let replacedPlaceholder = codex && before == 1 && start == 0 && after == size
+  guard after - before == size || replacedPlaceholder else { return nil }
+  guard let inserted = read(start, size), inserted.utf16.elementsEqual(original.utf16) else {
+    return nil
+  }
+  return after - size
+}
+
 final class Observation {
   var onAnchor: (() -> Void)?
   private var timer: Timer?
   private let app: AXUIElement, field: AXUIElement, pid: pid_t
-  private let start: Int, offset: Int, original: String
+  private let start: Int, original: String, codex: Bool
+  private var offset: Int
+  private var missedReads = 0
+  private var anchorIssue = "未匹配到插入片段"
   private let began = ProcessInfo.processInfo.systemUptime
   private var anchored = false
   private var last: String
@@ -125,10 +147,11 @@ final class Observation {
     field = e
     start = r.location
     offset = n
+    codex = front.bundleIdentifier == "com.openai.codex"
     original = text
     last = text
     self.completion = completion
-    timer = Timer.scheduledTimer(withTimeInterval: 0.16, repeats: true) { [weak self] _ in
+    timer = Timer.scheduledTimer(withTimeInterval: 0.10, repeats: true) { [weak self] _ in
       self?.tick()
     }
   }
@@ -149,6 +172,10 @@ final class Observation {
     last = ""
     saved = nil
   }
+  private func missed(_ reason: String) {
+    missedReads += 1
+    if !codex || missedReads > 3 { finish(reason) }
+  }
   private func tick() {
     let elapsed = ProcessInfo.processInfo.systemUptime - began
     guard elapsed < 30 else {
@@ -160,31 +187,46 @@ final class Observation {
       finish("已切换应用")
       return
     }
-    guard let e = try? focus(app), CFEqual(field, e) else {
-      finish("已离开输入框")
+    if !anchored && elapsed >= (codex ? 3.5 : 2.5) {
+      finish(anchorIssue)
+      return
+    }
+    do {
+      let e = try focus(app)
+      guard CFEqual(field, e) else {
+        finish("已离开输入框")
+        return
+      }
+    } catch let reason as FocusIssue {
+      if reason.canRetry { missed(reason.rawValue) } else { finish(reason.rawValue) }
+      return
+    } catch {
+      finish("未能读取焦点")
       return
     }
     guard let n = countChars(field), let cursor = selection(field)
     else {
-      finish("未能继续读取光标或字符数")
+      missed("未能继续读取光标或字符数")
       return
     }
-    let length = n - offset
     if !anchored {
-      guard elapsed < 2.5 else {
-        finish("未匹配到插入片段")
-        return
-      }
-      guard length == original.utf16.count, cursor.location == start + length else { return }
-      guard let inserted = substring(field, start, length) else {
-        finish("输入框不支持按范围读取")
-        return
-      }
-      guard inserted == original else { return }
+      missedReads = 0
+      guard
+        let adjusted = insertionOffset(
+          codex: codex, before: offset, start: start, after: n,
+          cursor: cursor, original: original,
+          read: { position, size in
+            let value = substring(field, position, size)
+            anchorIssue = value == nil ? "输入框不支持按范围读取" : "插入文字与听写原文不一致"
+            return value
+          })
+      else { return }
+      offset = adjusted
       anchored = true
       onAnchor?()
       return
     }
+    let length = n - offset
     guard length > 0, length <= original.utf16.count + 24,
       cursor.location >= start, cursor.location + cursor.length <= start + length
     else {
@@ -192,7 +234,15 @@ final class Observation {
       return
     }
     guard let now = substring(field, start, length), now.utf16.count == length else {
-      finish("输入框不支持按范围读取")
+      missed("输入框不支持按范围读取")
+      return
+    }
+    missedReads = 0
+    // On send, Codex recreates the empty editor's newline. Keep the last stable edit.
+    if codex && start == 0 && offset == 0 && cursor.location == 0 && cursor.length == 0
+      && now == "\n"
+    {
+      finish("输入框已清空")
       return
     }
     if now != last {

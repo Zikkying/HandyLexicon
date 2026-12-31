@@ -25,12 +25,21 @@ class LexiconTests(unittest.TestCase):
         self.assertEqual(lex.edits("用 Swift ui", "用 SwiftUI", []), {("Swift ui", "SwiftUI")})
         self.assertEqual(lex.edits("读 notes md", "读 Notes.md", []), {("notes md", "Notes.md")})
 
+    def test_semantic_review(self):
+        entries = []
+        for n in (1, 2):
+            lex.register(entries, "拒绝", "同意", [])
+            lex.sync(entries, "", None)
+            self.assertEqual(entries[0]["status"], "review")
+            self.assertEqual(entries[0]["n"], n)
+
     def test_skip_sensitive_or_ambiguous_edits(self):
         for old, new in [("三点", "五点"), ("2.5", "25"), ("拒绝", "同意"),
                          ("甲乙", "乙甲"), ("hello", "hello!"), ("用 abc", "用 abc def"),
                          ("今天", "明天"), ("a/beta", "a/BETA"), ("x@beta", "x@BETA")]:
             with self.subTest(old=old):
-                self.assertFalse(lex.edits(old, new, []))
+                for src, dst in lex.edits(old, new, []):
+                    self.assertTrue(lex.needs_review(src, dst))
 
     def test_conflicts_and_manual_choice(self):
         entries = []

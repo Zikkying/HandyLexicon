@@ -8,8 +8,8 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>HandyLexicon.icns</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
-<key>CFBundleVersion</key><string>5</string>
-<key>CFBundleShortVersionString</key><string>1.3.0</string>
+<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleShortVersionString</key><string>1.3.1</string>
 <key>LSUIElement</key><true/>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSAccessibilityUsageDescription</key><string>仅在指定应用中，比较刚刚听写的片段和 30 秒内的改词，仅保存词对与次数。</string>

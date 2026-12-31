@@ -28,7 +28,11 @@ def pair(src, dst):
             return False
         if len(word.split()) > 3 or (not word.isascii() and len(word) > 9):
             return False
-    return not PROTECT.search(src + dst) and sorted(src) != sorted(dst)
+    return src != dst
+
+
+def needs_review(src, dst):
+    return bool(PROTECT.search(src + dst)) or sorted(src) == sorted(dst)
 
 
 def edits(old, new, words):
@@ -76,7 +80,9 @@ def register(entries, old, new, words):
         if item["status"] in ENABLED or item["status"] == "blocked":
             continue
         item["n"] += 1
-        if item["n"] >= 2 and item["status"] == "seen":
+        if needs_review(src, dst):
+            item["status"] = "review"
+        elif item["n"] >= 2 and item["status"] == "seen":
             item["status"] = "pending"
 
 
@@ -106,7 +112,7 @@ def ask_model(model, src, dst):
 
 def judge(item, model="", exe=None):
     src, dst = item["src"], item["dst"]
-    if not pair(src, dst) or len(dst) < 3:
+    if not pair(src, dst) or needs_review(src, dst) or len(dst) < 3:
         return "review"
     if src.isascii() and src.lower() == dst.lower() and any(c.isupper() for c in dst[1:]):
         return "active"

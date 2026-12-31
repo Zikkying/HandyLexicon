@@ -21,11 +21,16 @@ private func valid(_ src: String, _ dst: String) -> Bool {
     let range = NSRange(location: 0, length: w.utf16.count)
     guard (2...24).contains(w.count), ascii(w) || w.count <= 9,
       w.split(separator: " ").count <= 3,
-      spelling.firstMatch(in: w, range: range) != nil,
-      protected.firstMatch(in: w, range: range) == nil
+      spelling.firstMatch(in: w, range: range) != nil
     else { return false }
   }
-  return src.sorted() != dst.sorted()
+  return src != dst
+}
+
+private func needsReview(_ a: String, _ b: String) -> Bool {
+  let text = a + b
+  return a.sorted() == b.sorted()
+    || protected.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)) != nil
 }
 
 func pronunciation(_ word: String) -> String {
@@ -141,7 +146,7 @@ private final class LocalModel: NSObject, URLSessionTaskDelegate, @unchecked Sen
 }
 
 func evaluate(_ e: Entry, model: String, consult: (Entry, String) -> Bool) -> String {
-  guard valid(e.src, e.dst), e.dst.count >= 3 else { return "review" }
+  guard valid(e.src, e.dst), !needsReview(e.src, e.dst), e.dst.count >= 3 else { return "review" }
   if ascii(e.src), e.src.lowercased() == e.dst.lowercased(),
     e.dst.dropFirst().contains(where: { $0.isUppercase })
   {
@@ -167,7 +172,11 @@ extension DictionaryState {
       let i = find(change)
       guard !entries[i].enabled, entries[i].status != "blocked" else { continue }
       entries[i].n += 1
-      if entries[i].n >= 2 && entries[i].status == "seen" { entries[i].status = "pending" }
+      if needsReview(change.src, change.dst) {
+        entries[i].status = "review"
+      } else if entries[i].n >= 2 && entries[i].status == "seen" {
+        entries[i].status = "pending"
+      }
     }
   }
 

@@ -80,8 +80,21 @@ class NativeLexiconTests(unittest.TestCase):
         self.assertEqual(self.entries()[("opengl", "OPENGL")]["status"], "manual")
         self.assertEqual(self.run_cmd("--export").splitlines(), ["OPENGL"])
 
+    def test_protected_word_requires_confirmation(self):
+        pair = ["增强", "减弱"]
+        for n in (1, 2):
+            self.run_cmd("--observe", pair)
+            self.run_cmd("--sync")
+            entry = self.entries()[tuple(pair)]
+            self.assertEqual((entry["n"], entry["status"]), (n, "review"))
+            self.assertEqual(self.run_cmd("--preview", pair[0]), pair[0])
+        self.run_cmd("--approve", pair)
+        self.assertEqual(self.run_cmd("--preview", pair[0]), pair[1])
+        self.run_cmd("--forget", pair)
+        self.assertEqual(self.run_cmd("--preview", pair[0]), pair[0])
+
     def test_sensitive_edits_filtered(self):
-        cases = [("三点", "五点"), ("2.5", "25"), ("拒绝", "同意"), ("甲乙", "乙甲"),
+        cases = [("三点", "五点"), ("2.5", "25"),  ("甲乙", "乙甲"),
                  ("今天", "明天"), ("a/beta", "a/BETA"), ("x@beta", "x@BETA")]
         for old, new in cases:
             self.run_cmd("--observe", [old, new])
